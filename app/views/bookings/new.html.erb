@@ -1,0 +1,125 @@
+<div class="container mx-auto px-4 py-8 max-w-4xl">
+  
+  <!-- Flight Summary -->
+  <div class="bg-blue-50 border-l-4 border-blue-500 p-6 mb-8 rounded">
+    <h2 class="text-2xl font-bold mb-4">✈️ Flight Summary</h2>
+    
+    <div class="grid grid-cols-2 gap-4">
+      <div>
+        <p class="text-sm text-gray-600">Route</p>
+        <p class="font-semibold text-lg">
+          <%= @flight.departure_airport.code %> → <%= @flight.arrival_airport.code %>
+        </p>
+        <p class="text-sm text-gray-700">
+          <%= @flight.departure_airport.name %><br>
+          to <%= @flight.arrival_airport.name %>
+        </p>
+      </div>
+      
+      <div>
+        <p class="text-sm text-gray-600">Date & Time</p>
+        <p class="font-semibold">
+          <%= @flight.start_datetime.strftime('%d %B, %Y') %>
+        </p>
+        <p class="text-sm text-gray-700">
+          <%= @flight.departure_time %> - <%= @flight.arrival_time %>
+        </p>
+        <p class="text-xs text-gray-600">Duration: <%= @flight.formatted_duration %></p>
+      </div>
+      
+      <div>
+        <p class="text-sm text-gray-600">Passengers</p>
+        <p class="font-semibold text-lg"><%= @num_passengers %></p>
+      </div>
+      
+      <div>
+        <p class="text-sm text-gray-600">Total Amount</p>
+        <p class="font-semibold text-lg text-green-600">
+          PKR <%= number_to_currency(Booking::PRICE_PER_TICKET * @num_passengers, unit: '') %>
+        </p>
+        <p class="text-xs text-gray-600">
+          (PKR <%= number_to_currency(Booking::PRICE_PER_TICKET, unit: '') %> × <%= @num_passengers %>)
+        </p>
+      </div>
+    </div>
+  </div>
+  
+  
+  <!-- Passenger Details Form -->
+  <div class="bg-white shadow-md rounded-lg p-6">
+    <h2 class="text-2xl font-bold mb-6">👥 Passenger Information</h2>
+    
+    <%= form_with model: @booking, url: bookings_path, local: true do |f| %>
+      
+      <%= f.hidden_field :flight_id, value: @flight.id %>
+      
+      <!-- Display Errors -->
+      <% if @booking.errors.any? %>
+        <div class="bg-red-100 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded">
+          <p class="font-bold">Please fix the following errors:</p>
+          <ul class="list-disc list-inside mt-2">
+            <% @booking.errors.full_messages.each do |message| %>
+              <li><%= message %></li>
+            <% end %>
+          </ul>
+        </div>
+      <% end %>
+      
+      
+      <!-- Passengers Fields -->
+      <%= f.fields_for :passengers do |passenger_form| %>
+        <div class="mb-6 p-4 border rounded-lg bg-gray-50">
+          <h3 class="font-semibold text-lg mb-4">
+            Passenger <%= passenger_form.index + 1 %>
+          </h3>
+          
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            
+            <!-- Name -->
+            <div>
+              <%= passenger_form.label :name, "Full Name *", class: "block text-sm font-medium mb-2" %>
+              <%= passenger_form.text_field :name, 
+                  class: "w-full border rounded px-3 py-2 #{@booking.errors.any? && passenger_form.object.errors[:name].any? ? 'border-red-500' : ''}", 
+                  placeholder: "Enter full name",
+                  required: true %>
+              
+              <% if passenger_form.object.errors[:name].any? %>
+                <p class="text-red-500 text-xs mt-1">
+                  <%= passenger_form.object.errors[:name].first %>
+                </p>
+              <% end %>
+            </div>
+            
+            <!-- Email -->
+            <div>
+              <%= passenger_form.label :email, "Email Address *", class: "block text-sm font-medium mb-2" %>
+              <%= passenger_form.email_field :email, 
+                  class: "w-full border rounded px-3 py-2 #{@booking.errors.any? && passenger_form.object.errors[:email].any? ? 'border-red-500' : ''}", 
+                  placeholder: "passenger@example.com",
+                  required: true %>
+              
+              <% if passenger_form.object.errors[:email].any? %>
+                <p class="text-red-500 text-xs mt-1">
+                  <%= passenger_form.object.errors[:email].first %>
+                </p>
+              <% end %>
+            </div>
+            
+          </div>
+        </div>
+      <% end %>
+      
+      
+      <!-- Submit Button -->
+      <div class="mt-6 flex gap-4">
+        <%= link_to "← Back to Flights", root_path, 
+            class: "px-6 py-3 border rounded hover:bg-gray-100" %>
+        
+        <%= f.submit "Proceed to Payment →", 
+            class: "px-6 py-3 bg-green-600 text-white rounded hover:bg-green-700 cursor-pointer" %>
+      </div>
+      
+    <% end %>
+  </div>
+  
+</div>

@@ -1,0 +1,97 @@
+<div class="container mx-auto px-4 py-8 max-w-4xl">
+  
+  <!-- Success Message -->
+  <div class="bg-green-100 border-l-4 border-green-500 p-6 mb-8 rounded">
+    <div class="flex items-center">
+      <svg class="w-12 h-12 text-green-500 mr-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+      </svg>
+      <div>
+        <h1 class="text-2xl font-bold text-green-800">Booking Created Successfully!</h1>
+        <p class="text-green-700">Booking ID: #<%= @booking.id %></p>
+      </div>
+    </div>
+  </div>
+  
+  
+  <!-- Booking Details -->
+  <div class="bg-white shadow-md rounded-lg p-6 mb-6">
+    <h2 class="text-xl font-bold mb-4">📋 Booking Details</h2>
+    
+    <div class="grid grid-cols-2 gap-6">
+      
+      <div>
+        <p class="text-sm text-gray-600">Flight Route</p>
+        <p class="font-semibold text-lg">
+          <%= @booking.flight.departure_airport.code %> → 
+          <%= @booking.flight.arrival_airport.code %>
+        </p>
+        <p class="text-sm text-gray-700">
+          <%= @booking.flight.departure_airport.name %><br>
+          to <%= @booking.flight.arrival_airport.name %>
+        </p>
+      </div>
+      
+      <div>
+        <p class="text-sm text-gray-600">Date & Time</p>
+        <p class="font-semibold">
+          <%= @booking.flight.start_datetime.strftime('%d %B, %Y') %>
+        </p>
+        <p class="text-sm">
+          <%= @booking.flight.departure_time %> - <%= @booking.flight.arrival_time %>
+        </p>
+      </div>
+      
+      <div>
+        <p class="text-sm text-gray-600">Total Passengers</p>
+        <p class="font-semibold text-lg"><%= @booking.passengers.count %></p>
+      </div>
+      
+      <div>
+        <p class="text-sm text-gray-600">Total Amount</p>
+        <p class="font-semibold text-lg text-green-600">
+          PKR <%= number_to_currency(@booking.total_amount, unit: '') %>
+        </p>
+      </div>
+      
+      <div>
+        <p class="text-sm text-gray-600">Status</p>
+        <p class="font-semibold">
+          <span class="px-3 py-1 bg-yellow-100 text-yellow-800 rounded">
+            <%= @booking.status.upcase %>
+          </span>
+        </p>
+      </div>
+      
+    </div>
+  </div>
+  
+  
+  <!-- Passenger List -->
+  <div class="bg-white shadow-md rounded-lg p-6 mb-6">
+    <h2 class="text-xl font-bold mb-4">👥 Passengers</h2>
+    
+    <div class="space-y-4">
+      <% @booking.passengers.each_with_index do |passenger, index| %>
+        <div class="border-l-4 border-blue-500 pl-4 py-2">
+          <p class="font-semibold">Passenger <%= index + 1 %></p>
+          <p class="text-gray-700"><%= passenger.name %></p>
+          <p class="text-sm text-gray-600"><%= passenger.email %></p>
+        </div>
+      <% end %>
+    </div>
+  </div>
+  
+  
+  <!-- Actions -->
+  <div class="flex gap-4">
+    <%= link_to "← Book Another Flight", root_path, 
+        class: "px-6 py-3 border rounded hover:bg-gray-100" %>
+    
+    <!-- Payment button (Part 4 mein activate karenge) -->
+    <button class="px-6 py-3 bg-blue-600 text-white rounded hover:bg-blue-700 opacity-50 cursor-not-allowed" disabled>
+      Proceed to Payment (Coming Soon)
+    </button>
+  </div>
+  
+</div>
