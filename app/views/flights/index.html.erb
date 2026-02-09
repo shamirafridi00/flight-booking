@@ -1,0 +1,207 @@
+<div class="container mx-auto px-4 py-8">
+  <h1 class="text-3xl font-bold mb-8">✈️ Flight Booker</h1>
+  
+  <!-- SEARCH FORM -->
+  <div class="bg-white shadow-md rounded-lg p-6 mb-8">
+    <h2 class="text-xl font-semibold mb-4">Search Flights</h2>
+    
+    <%= form_with url: flights_path, method: :get, local: true, class: "space-y-4", id: "search-form" do |f| %>
+      
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        
+        <!-- Departure Airport -->
+        <div>
+          <%= f.label :departure_airport_id, "From:", class: "block text-sm font-medium mb-2" %>
+          <%= f.select :departure_airport_id, 
+              options_from_collection_for_select(@airports, :id, :name, params[:departure_airport_id]),
+              { prompt: "Select Departure Airport" },
+              { class: "w-full border rounded px-3 py-2", id: "departure-airport" } %>
+        </div>
+        
+        <!-- Arrival Airport -->
+        <div>
+          <%= f.label :arrival_airport_id, "To:", class: "block text-sm font-medium mb-2" %>
+          <%= f.select :arrival_airport_id,
+              options_from_collection_for_select(@airports, :id, :name, params[:arrival_airport_id]),
+              { prompt: "Select Arrival Airport" },
+              { class: "w-full border rounded px-3 py-2", id: "arrival-airport" } %>
+        </div>
+        
+        <!-- Date -->
+        <div>
+          <%= f.label :date, "Date:", class: "block text-sm font-medium mb-2" %>
+          <%= f.select :date,
+              options_for_select(@available_dates.map { |d| [d.strftime('%d %B, %Y'), d] }, params[:date]),
+              { prompt: "Select Date" },
+              { class: "w-full border rounded px-3 py-2" } %>
+        </div>
+        
+        <!-- Number of Passengers -->
+        <div>
+          <%= f.label :num_passengers, "Passengers:", class: "block text-sm font-medium mb-2" %>
+          <%= f.select :num_passengers,
+              options_for_select((1..4).to_a, params[:num_passengers] || 1),
+              {},
+              { class: "w-full border rounded px-3 py-2" } %>
+        </div>
+        
+      </div>
+      
+      <!-- Error Messages -->
+      <div id="error-message" class="hidden bg-red-100 border-l-4 border-red-500 text-red-700 p-4 rounded">
+        <p id="error-text"></p>
+      </div>
+      
+      <%= f.submit "Search Flights", class: "bg-blue-600 text-white px-6 py-2 rounded hover:bg-blue-700 cursor-pointer" %>
+      
+    <% end %>
+  </div>
+  
+  
+  <!-- SEARCH RESULTS -->
+  <% if @flights.present? %>
+    <div class="bg-white shadow-md rounded-lg p-6">
+      <h2 class="text-xl font-semibold mb-4">
+        Available Flights (<%= @flights.count %> found)
+      </h2>
+      
+      <%= form_with url: new_booking_path, method: :get, local: true do |f| %>
+        <%= f.hidden_field :num_passengers, value: @num_passengers %>
+        
+        <div class="space-y-4">
+          <% @flights.each do |flight| %>
+            <div class="border rounded-lg p-4 hover:bg-gray-50">
+              <label class="flex items-center cursor-pointer">
+                
+                <%= f.radio_button :flight_id, flight.id, class: "mr-4" %>
+                
+                <div class="flex-1">
+                  <div class="flex justify-between items-center">
+                    <div>
+                      <p class="font-semibold text-lg">
+                        <%= flight.departure_airport.code %> → <%= flight.arrival_airport.code %>
+                      </p>
+                      <p class="text-sm text-gray-600">
+                        <%= flight.departure_airport.name %> → <%= flight.arrival_airport.name %>
+                      </p>
+                    </div>
+                    
+                    <div class="text-right">
+                      <p class="font-semibold">
+                        <%= flight.departure_time %> - <%= flight.arrival_time %>
+                      </p>
+                      <p class="text-sm text-gray-600">
+                        Duration: <%= flight.formatted_duration %>
+                      </p>
+                      <p class="text-sm text-gray-500">
+                        <%= flight.start_datetime.strftime('%d %b, %Y') %>
+                      </p>
+                    </div>
+                  </div>
+                </div>
+                
+              </label>
+            </div>
+          <% end %>
+        </div>
+        
+        <%= f.submit "Continue to Booking", class: "mt-6 bg-green-600 text-white px-6 py-2 rounded hover:bg-green-700 cursor-pointer" %>
+        
+      <% end %>
+    </div>
+    
+  <% elsif params[:departure_airport_id].present? && @no_flights %>
+    <div class="bg-yellow-100 border-l-4 border-yellow-500 p-4">
+      <p class="text-yellow-700">No flights found for your search criteria.</p>
+    </div>
+  <% end %>
+  
+</div>
+
+<!-- JavaScript for Form Validation -->
+<script>
+  document.addEventListener('DOMContentLoaded', function() {
+    const form = document.getElementById('search-form');
+    const departureSelect = document.getElementById('departure-airport');
+    const arrivalSelect = document.getElementById('arrival-airport');
+    const errorDiv = document.getElementById('error-message');
+    const errorText = document.getElementById('error-text');
+    
+    // All airports data
+    const allAirports = <%= raw @airports.map { |a| { id: a.id, name: a.name } }.to_json %>;
+    
+    // Function to update arrival dropdown
+    function updateArrivalOptions() {
+      const selectedDeparture = departureSelect.value;
+      
+      // Clear current options
+      arrivalSelect.innerHTML = '<option value="">Select Arrival Airport</option>';
+      
+      // Add filtered options
+      allAirports.forEach(airport => {
+        if (airport.id.toString() !== selectedDeparture) {
+          const option = document.createElement('option');
+          option.value = airport.id;
+          option.text = airport.name;
+          arrivalSelect.appendChild(option);
+        }
+      });
+      
+      // Restore selected value if exists and valid
+      const currentArrival = '<%= params[:arrival_airport_id] %>';
+      if (currentArrival && currentArrival !== selectedDeparture) {
+        arrivalSelect.value = currentArrival;
+      }
+    }
+    
+    // Update on departure change
+    departureSelect.addEventListener('change', updateArrivalOptions);
+    
+    // Initialize on page load
+    if (departureSelect.value) {
+      updateArrivalOptions();
+    }
+    
+    // Form validation
+    form.addEventListener('submit', function(e) {
+      errorDiv.classList.add('hidden');
+      
+      const departure = departureSelect.value;
+      const arrival = arrivalSelect.value;
+      const date = document.querySelector('select[name="date"]').value;
+      
+      // Check if all required fields are selected
+      if (!departure) {
+        e.preventDefault();
+        errorText.textContent = 'Please select a departure airport.';
+        errorDiv.classList.remove('hidden');
+        departureSelect.focus();
+        return;
+      }
+      
+      if (!arrival) {
+        e.preventDefault();
+        errorText.textContent = 'Please select an arrival airport.';
+        errorDiv.classList.remove('hidden');
+        arrivalSelect.focus();
+        return;
+      }
+      
+      if (!date) {
+        e.preventDefault();
+        errorText.textContent = 'Please select a date.';
+        errorDiv.classList.remove('hidden');
+        return;
+      }
+      
+      // Check if same airport selected
+      if (departure === arrival) {
+        e.preventDefault();
+        errorText.textContent = 'Departure and arrival airports cannot be the same.';
+        errorDiv.classList.remove('hidden');
+        arrivalSelect.focus();
+        return;
+      }
+    });
+  });
+</script>
